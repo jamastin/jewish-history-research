@@ -156,3 +156,68 @@
     if (!wrap.contains(ev.target)) panel.hidden = true;
   });
 })();
+
+/* Roll-up sections (James, 2026-12-18): on long pages each section
+   shows its title and first picture; the text rolls up behind a
+   big "Read this section" button so scrolling to a topic is quick. */
+(function () {
+  "use strict";
+  function init() {
+    if (document.querySelector(".rollup-btn")) return;
+    var path = location.pathname;
+    if (/\/(index\.html|topics\.html)?$/.test(path)) return;
+    var main = document.querySelector("main") || document.body;
+    var heads = Array.prototype.slice.call(main.querySelectorAll("h2")).filter(function (h) {
+      return !h.closest("header,footer,nav,.sources,.wdwg-search");
+    });
+    if (heads.length < 3) return;
+    var css = document.createElement("style");
+    css.textContent =
+      ".rollup-btn{display:block;width:100%;min-height:56px;margin:12px 0;padding:12px;font:inherit;font-size:20px;font-weight:bold;color:#fff;background:var(--accent,#8a2b1d);border:none;border-radius:8px;cursor:pointer}" +
+      ".rollup-controls{display:flex;gap:10px;margin:18px 0 4px}" +
+      ".rollup-controls button{flex:1;min-height:52px;font:inherit;font-size:19px;font-weight:bold;color:var(--ink,#211c15);background:var(--paper-2,var(--paper2,#efe8d8));border:2px solid var(--accent,#8a2b1d);border-radius:8px;cursor:pointer}" +
+      ".rolled{display:none}";
+    document.head.appendChild(css);
+    var made = [];
+    heads.forEach(function (h) {
+      var nodes = [], n = h.nextSibling;
+      while (n) {
+        if (n.nodeType === 1 && (n.tagName === "H2" || n.querySelector && n.querySelector(":scope > h2"))) break;
+        nodes.push(n); n = n.nextSibling;
+      }
+      var text = nodes.map(function (x) { return x.textContent || ""; }).join("").trim();
+      if (text.length < 400) return;
+      var fig = null;
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].nodeType === 1 && (nodes[i].tagName === "FIGURE" || nodes[i].querySelector && nodes[i].querySelector("figure,img.fullimg"))) { fig = nodes[i]; break; }
+      }
+      var wrap = document.createElement("div"); wrap.className = "rolled";
+      nodes.forEach(function (x) { if (x !== fig) wrap.appendChild(x); });
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "rollup-btn"; btn.textContent = "Read this section \u25BC";
+      function setOpen(open) {
+        wrap.classList.toggle("rolled", !open);
+        btn.textContent = open ? "Roll this section up \u25B2" : "Read this section \u25BC";
+      }
+      btn.addEventListener("click", function () { setOpen(wrap.classList.contains("rolled")); });
+      var anchor = fig || h;
+      if (fig) h.after(fig);
+      anchor.after(btn); btn.after(wrap);
+      made.push({ h: h, wrap: wrap, setOpen: setOpen });
+    });
+    if (!made.length) return;
+    var bar = document.createElement("div"); bar.className = "rollup-controls";
+    bar.innerHTML = '<button type="button">Open all sections</button><button type="button">Roll all up</button>';
+    made[0].h.parentNode.insertBefore(bar, made[0].h);
+    bar.children[0].addEventListener("click", function () { made.forEach(function (m) { m.setOpen(true); }); });
+    bar.children[1].addEventListener("click", function () { made.forEach(function (m) { m.setOpen(false); }); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    function openHash() {
+      if (!location.hash) return;
+      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!t) return;
+      made.forEach(function (m) { if (m.h === t || m.wrap.contains(t) || m.h.contains(t)) m.setOpen(true); });
+    }
+    window.addEventListener("hashchange", openHash); openHash();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
