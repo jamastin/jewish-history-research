@@ -7,7 +7,7 @@
 <style>
   :root{--ink:#20242a;--paper:#f7f3ea;--paper2:#efe8d8;--line:#d8cfba;--accent:#7a1f1f;--gold:#b8862f;--card:#fffdf7}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.65}
   a{color:var(--accent)}
   header.top{border-bottom:3px double var(--ink);background:var(--paper2);padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
   header.top .brand{font-weight:bold;letter-spacing:.12em;text-transform:uppercase;font-size:16px}
@@ -34,6 +34,11 @@
   .back{display:inline-block;margin-top:26px}
   footer{border-top:3px double var(--ink);background:var(--paper2);padding:14px 16px;text-align:center;font-size:17px;color:#5a5142}
   .six-million{font-size:1.25em;font-weight:bold;background:#ffe45c;color:#1a1a1a;padding:0 .18em;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+  .rollup-btn{display:block;width:100%;min-height:56px;margin:12px 0 4px;padding:12px;font:inherit;font-size:20px;font-weight:bold;color:var(--paper);background:var(--accent);border:none;border-radius:8px;cursor:pointer}
+  .rollup-controls{display:flex;gap:10px;margin:18px 0 4px}
+  .rollup-controls button{flex:1;min-height:52px;font:inherit;font-size:19px;font-weight:bold;color:var(--ink);background:var(--paper2);border:2px solid var(--accent);border-radius:8px;cursor:pointer}
+  .rolled{display:none}
   @media (prefers-color-scheme: dark){:root{--ink:#e8e2d4;--paper:#17181c;--paper2:#1e2026;--line:#3a3d45;--accent:#e0a3a3;--gold:#d9a84e;--card:#1e2026} figcaption,.src,.dateline,footer{color:#a99f8a}}
 </style>
 </head>
@@ -589,5 +594,31 @@
 </main>
 <footer>Where Did We Go Wrong — a Jewish history research archive. Every claim carries its source; where sources disagree, the disagreement is printed.</footer>
 <script src="../search.js" defer></script>
+<script>
+(function(){
+  var cards=document.querySelectorAll('.card');
+  var bar=document.createElement('div');bar.className='rollup-controls';
+  bar.innerHTML='<button type="button" id="open-all">Open all sections</button><button type="button" id="close-all">Roll all up</button>';
+  if(cards.length)cards[0].parentNode.insertBefore(bar,cards[0]);
+  cards.forEach(function(card){
+    var h=card.querySelector('h2'); if(!h)return;
+    var fig=card.querySelector('figure');
+    if(fig)h.after(fig);
+    var wrap=document.createElement('div');wrap.className='rolled';
+    var node=(fig||h).nextSibling;
+    while(node){var nxt=node.nextSibling;wrap.appendChild(node);node=nxt;}
+    var btn=document.createElement('button');btn.type='button';btn.className='rollup-btn';btn.textContent='Read this section \u25BC';
+    btn.addEventListener('click',function(){
+      var open=wrap.classList.toggle('rolled')===false;
+      btn.textContent=open?'Roll this section up \u25B2':'Read this section \u25BC';
+    });
+    card.appendChild(wrap);card.appendChild(btn);
+    card._wrap=wrap;card._btn=btn;
+  });
+  function setAll(open){cards.forEach(function(c){if(!c._wrap)return;c._wrap.classList.toggle('rolled',!open);c._btn.textContent=open?'Roll this section up \u25B2':'Read this section \u25BC';});}
+  document.getElementById('open-all').addEventListener('click',function(){setAll(true);});
+  document.getElementById('close-all').addEventListener('click',function(){setAll(false);window.scrollTo({top:0,behavior:'smooth'});});
+})();
+</script>
 </body>
 </html>
